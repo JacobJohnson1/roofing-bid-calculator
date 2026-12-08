@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roof bid calculator (prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E7EAEC; --panel:#F6F7F8; --ink:#1D2227; --muted:#5C666F; --line:#C9D0D5;
+  --accent:#1F5FBF; --accent-ink:#FFFFFF; --field:#FFFFFF; --warn:#7A5B00; --warnbg:#FFF1BF;
+  --head:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"Barlow","Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14181B; --panel:#1C2125; --ink:#E6EAED; --muted:#98A3AC; --line:#323A40;
+    --accent:#6EA3F0; --accent-ink:#0B1420; --field:#12161A; --warn:#F2D36B; --warnbg:#3A3213;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14181B; --panel:#1C2125; --ink:#E6EAED; --muted:#98A3AC; --line:#323A40;
+  --accent:#6EA3F0; --accent-ink:#0B1420; --field:#12161A; --warn:#F2D36B; --warnbg:#3A3213;
+  color-scheme:dark;
+}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 64px)}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--body)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--panel);z-index:10}
+.chrome{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--panel);border-bottom:2px solid var(--ink)}
+.chrome-in{max-width:1180px;margin:0 auto;padding:10px 16px 0;display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 28px}
+.brand{font:700 24px/1 var(--head);letter-spacing:.01em;padding-bottom:10px}
+.brand small{display:block;font:500 13px/1.2 var(--body);color:var(--muted);margin-top:3px}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav a{font:600 18px/1 var(--head);color:var(--muted);text-decoration:none;padding:11px 16px 10px;border-bottom:4px solid transparent}
+nav a:hover{color:var(--ink)}
+nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+h1{font:700 30px/1.1 var(--head);margin:0 0 4px}
+h2{font:700 21px/1.1 var(--head);margin:0 0 12px}
+.lede{color:var(--muted);margin:0 0 18px;max-width:64ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin-bottom:16px}
+.grid{display:grid;gap:12px 16px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+.f>span{font-weight:500}
+.in{display:flex;align-items:center;background:var(--field);border:1px solid var(--line);border-radius:4px;padding:0 10px}
+.in:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.in input,.in select{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:500 16px var(--body);padding:9px 0;outline:0}
+.in select{padding:9px 0}
+.in i{font-style:normal;color:var(--muted);font-size:13px;margin-left:6px;white-space:nowrap}
+.in b{font-weight:500;color:var(--muted);margin-right:4px}
+.sw{display:flex;align-items:center;gap:10px;font-weight:500;cursor:pointer;min-height:40px}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw .tr{width:42px;height:24px;background:var(--line);border-radius:12px;position:relative;flex:none;transition:background .15s}
+.sw .tr::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw input:checked+.tr{background:var(--accent)}
+.sw input:checked+.tr::after{transform:translateX(18px)}
+.sw input:focus-visible+.tr{outline:3px solid var(--accent);outline-offset:2px}
+fieldset{border:0;margin:0;padding:0}
+legend{font:600 15px var(--head);letter-spacing:.02em;margin-bottom:6px;padding:0}
+.rad{display:flex;flex-wrap:wrap;gap:6px 18px}
+.rad label{display:flex;align-items:center;gap:7px;cursor:pointer;font-weight:500}
+.rad input{accent-color:var(--accent);width:18px;height:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:8px}
+.row .f{flex:1 1 120px}
+.row.sm .f{flex:0 1 140px}
+.x{font-size:20px;color:var(--muted);padding-bottom:9px}
+button{font:600 15px var(--body);border-radius:4px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:8px 14px;cursor:pointer}
+button.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.ghost{border-style:dashed;color:var(--accent);background:transparent}
+button.rm{padding:8px 10px;color:var(--muted);margin-bottom:0}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+.note{background:var(--warnbg);color:var(--warn);border-radius:4px;padding:8px 12px;font-size:14px;margin:0 0 14px}
+.bidwrap{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) 380px;align-items:start}
+@media (max-width:900px){.bidwrap{grid-template-columns:1fr}}
+.sum{position:sticky;top:calc(env(safe-area-inset-top,0px) + 62px);background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--ink);border-radius:0 0 6px 6px;padding:16px 18px}
+@media (max-width:900px){.sum{position:static}}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:2px dashed var(--accent);margin-top:12px;padding-top:12px}
+.total b{font:700 38px/1 var(--head)}
+.total span{font:600 16px var(--head);color:var(--muted)}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:0 0 12px}
+.facts div{font-size:13px;color:var(--muted)}
+.facts strong{display:block;font:700 20px/1.1 var(--head);color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font:600 14px var(--head);text-align:left;color:var(--muted);padding:5px 6px;border-bottom:1px solid var(--line)}
+td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tr.miss td{color:var(--warn);background:var(--warnbg)}
+.tot td{border-bottom:0;padding:3px 6px}
+.tot td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.price-in{width:100px}
+.tag{font-size:12px;background:var(--warnbg);color:var(--warn);border-radius:3px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+details.card summary{font:700 21px var(--head);cursor:pointer}
+.logo-prev{max-height:70px;max-width:220px;display:block;margin-top:8px;border:1px solid var(--line);padding:4px;background:#fff}
+/* documents */
+.sheet{background:#fff;color:#1b1f23;border:1px solid var(--line);max-width:820px;margin:0 auto;padding:40px 44px;font:15px/1.5 var(--body)}
+.sheet h3{font:700 26px/1.1 var(--head);margin:0 0 4px}
+.sheet h4{font:700 16px var(--head);margin:22px 0 6px;border-bottom:1px solid #c9d0d5;padding-bottom:3px}
+.sheet .hd{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;border-bottom:3px solid #1b1f23;padding-bottom:14px;margin-bottom:16px}
+.sheet .hd img{max-height:84px;max-width:260px}
+.sheet .co{text-align:right;font-size:14px}
+.sheet .co strong{font:700 20px var(--head);display:block}
+.sheet ul{margin:6px 0;padding-left:20px}
+.sheet .price{font:700 34px var(--head)}
+.sheet .terms{font-size:12.5px;color:#444}
+.sheet table th{color:#444}
+.sheet td,.sheet th{border-color:#c9d0d5}
+.sig{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:34px}
+.sig div{border-top:1px solid #1b1f23;padding-top:4px;font-size:13px}
+.cb{display:inline-block;width:14px;height:14px;border:1.5px solid #1b1f23;border-radius:2px}
+@media print{
+  body{background:#fff}
+  body::before,.chrome,.noprint,.sum,footer{display:none!important}
+  main{padding:0;max-width:none}
+  .sheet{border:0;padding:0;max-width:none}
+  section.tab{display:none!important}
+  section#tab-documents{display:block!important}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="chrome">
+  <div class="chrome-in">
+    <div class="brand">Roof bid calculator<small>Prototype &middot; sample prices and assumptions</small></div>
+    <nav aria-label="Sections">
+      <a href="#company" data-tab="company">Company preferences</a>
+      <a href="#pricing" data-tab="pricing">Pricing</a>
+      <a href="#bids" data-tab="bids">Bids</a>
+      <a href="#documents" data-tab="documents">Documents</a>
+    </nav>
+  </div>
+</header>
+<main>
+
+<!-- COMPANY -->
+<section class="tab" id="tab-company" hidden>
+  <h1>Company preferences</h1>
+  <p class="lede">Set this up once. These details appear on every document, and the material choices below change how quantities are calculated.</p>
+  <div class="card">
+    <h2>Company details</h2>
+    <div class="grid" id="co-fields"></div>
+    <div style="margin-top:14px;display:grid;gap:4px">
+      <label class="sw"><input type="checkbox" data-bind="company.showContact"><span class="tr"></span>Print contact details on documents</label>
+      <p class="hint" style="margin:-2px 0 6px 52px">Turn this off if your phone and address are already part of your logo.</p>
+      <label class="sw"><input type="checkbox" data-bind="company.showOffice"><span class="tr"></span>Show office number</label>
+      <label class="sw"><input type="checkbox" data-bind="company.showCell"><span class="tr"></span>Show cell number</label>
+    </div>
+    <div style="margin-top:14px">
+      <label class="f"><span>Company logo (SVG, PNG or JPG)</span>
+        <input type="file" id="logo-file" accept="image/svg+xml,image/png,image/jpeg"></label>
+      <p class="hint">PDF logos aren’t previewed in this prototype.</p>
+      <div id="logo-prev"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>How do you build a roof?</h2>
+    <div class="grid" id="prefs"></div>
+    <p class="hint" style="margin-top:12px">More options will be added here later.</p>
+    <label class="f" style="max-width:260px;margin-top:12px"><span>Supplier (coming later)</span>
+      <div class="in"><select disabled><option>Home Depot</option><option>Lowe’s</option><option>Menards</option><option>Local</option><option>Other</option></select></div></label>
+  </div>
+  <button type="button" id="reset-all" class="ghost">Reset everything to sample data</button>
+</section>
+
+<!-- PRICING -->
+<section class="tab" id="tab-pricing" hidden>
+  <h1>Pricing</h1>
+  <p class="lede">Enter what you pay for each item. Each price is per the unit shown. The bid math uses these numbers.</p>
+  <p class="note">The prices below are made-up samples so the calculator works on first open. Replace them with real costs.</p>
+  <div class="card scroll"><table id="price-table"></table></div>
+  <details class="card">
+    <summary>Calculation assumptions</summary>
+    <p class="hint">These are the “behind the scenes” numbers the formulas use. The roofer’s notes gave some of them (pitch factors, waste, 6 nails per shingle, tar tube ranges). The rest are my starting guesses and need to be confirmed.</p>
+    <div class="grid" id="assump" style="margin-top:12px"></div>
+  </details>
+</section>
+
+<!-- BIDS -->
+<section class="tab" id="tab-bids" hidden>
+  <h1>Bid</h1>
+  <p class="lede">Fill in the roof details. Quantities and costs update as you type.</p>
+  <div class="bidwrap">
+    <div>
+      <div class="card">
+        <h2>Roof</h2>
+        <div class="grid" style="margin-bottom:14px">
+          <label class="f"><span>How many stories</span><div class="in"><select data-bind="job.stories"><option value="1">1</option><option value="2">2</option></select></div></label>
+          <label class="f"><span>Roof pitch</span><div class="in"><select data-bind="job.pitch" id="pitch"></select></div></label>
+          <label class="f"><span>Roofing material</span><div class="in"><select data-bind="job.material"><option value="tab3">3-tab</option><option value="arch">Architectural</option></select></div></label>
+          <label class="f"><span>Layers to remove</span><div class="in"><select data-bind="job.layers"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div></label>
+        </div>
+        <fieldset><legend>Roof sections (include overhangs and eaves)</legend>
+          <div id="rp-sections"></div></fieldset>
+        <div class="grid" style="margin-top:12px">
+          <label class="f"><span>Total eave length</span><div class="in"><input type="number" inputmode="decimal" step="any" data-bind="job.eave"><i>ft</i></div></label>
+          <label class="f"><span>Total rake length</span><div class="in"><input type="number" inputmode="decimal" step="any" data-bind="job.rake"><i>ft</i></div></label>
+          <label class="f"><span>Ridge and hip length</span><div class="in"><input type="number" inputmode="decimal" step="any" data-bind="job.ridge"><i>ft</i></div></label>
+          <label class="f"><span>Wall flashing length</span><div class="in"><input type="number" inputmode="decimal" step="any" data-bind="job.wall"><i>ft</i></div></label>
+        </div>
+        <p class="hint">Eave, rake, ridge and wall lengths weren’t in the original notes, but the drip edge, starter, ridge cap and step flashing math can’t work without them.</p>
+        <fieldset style="margin-top:14px"><legend>Valley lengths</legend><div id="rp-valleys"></div></fieldset>
+      </div>
+
+      <div class="card">
+        <h2>Tear-off and decking</h2>
+        <label class="sw"><input type="checkbox" data-bind="job.sheathing"><span class="tr"></span>Replacing sheathing</label>
+        <div data-showif="job.sheathing" style="margin-top:8px">
+          <label class="sw"><input type="checkbox" data-bind="job.sheathAll"><span class="tr"></span>Replace all of it</label>
+          <div class="grid" style="margin-top:8px">
+            <label class="f" data-showif="!job.sheathAll"><span>How many sheets</span><div class="in"><input type="number" inputmode="numeric" step="1" data-bind="job.sheets"></div></label>
+            <label class="f"><span>Thickness</span><div class="in"><select data-bind="job.thick"><option value="1/2">1/2 in</option><option value="5/8">5/8 in</option><option value="3/4">3/4 in</option></select></div></label>
+          </div>
+        </div>
+        <div style="margin-top:8px"><label class="sw"><input type="checkbox" data-bind="job.replaceDrip"><span class="tr"></span>Replacing drip edge</label></div>
+      </div>
+
+      <div class="card">
+        <h2>Roof vents</h2>
+        <div id="rp-vents"></div>
+      </div>
+
+      <div class="card">
+        <h2>Penetrations</h2>
+        <label class="sw"><input type="checkbox" data-bind="job.hasBoots" data-ensure="job.boots"><span class="tr"></span>Pipe flashing boots</label>
+        <div data-showif="job.hasBoots"><div id="rp-boots"></div></div>
+        <label class="sw" style="margin-top:8px"><input type="checkbox" data-bind="job.hasSkylights" data-ensure="job.skylights"><span class="tr"></span>Skylights</label>
+        <div data-showif="job.hasSkylights"><div id="rp-skylights"></div></div>
+        <label class="sw" style="margin-top:8px"><input type="checkbox" data-bind="job.hasChimneys" data-ensure="job.chimneys"><span class="tr"></span>Chimneys</label>
+        <div data-showif="job.hasChimneys"><div id="rp-chimneys"></div></div>
+      </div>
+      <button type="button" id="clear-job" class="ghost">Clear the job and start blank</button>
+    </div>
+    <aside class="sum" id="summary" aria-live="polite"></aside>
+  </div>
+</section>
+
+<!-- DOCUMENTS -->
+<section class="tab" id="tab-documents" hidden>
+  <div class="noprint">
+    <h1>Documents</h1>
+    <p class="lede">Pick a form. It fills in from your company details and the current bid.</p>
+    <div class="card">
+      <div class="grid">
+        <label class="f"><span>Select form</span><div class="in"><select data-bind="docType"><option value="quote">Quote</option><option value="contract">Contract</option><option value="materials">Material list for supplier</option></select></div></label>
+        <label class="f"><span>Customer name</span><div class="in"><input type="text" data-bind="job.cust.name"></div></label>
+        <label class="f"><span>Job address</span><div class="in"><input type="text" data-bind="job.cust.address"></div></label>
+        <label class="f"><span>Customer phone</span><div class="in"><input type="text" data-bind="job.cust.phone"></div></label>
+      </div>
+      <p class="hint">Customer fields weren’t in the notes but every quote needs them. The Quote and Contract are roofing only for now. Siding, soffit, fascia, windows and doors come later.</p>
+      <p style="margin:12px 0 0"><button type="button" class="pri" id="print-btn">Print or save as PDF</button></p>
+    </div>
+  </div>
+  <div class="sheet" id="doc"></div>
+</section>
+
+</main>
+
+<script>
+"use strict";
+var KEY="roofbid_proto_v1";
+
+/* ---------- reference data ---------- */
+var PITCHES=[["3/12",1.031],["4/12",1.054],["5/12",1.083],["6/12",1.118],["7/12",1.158],["8/12",1.202],["9/12",1.250],["10/12",1.302],["11/12",1.357],["12/12",1.414]];
+var VENTS={ridge:{label:"Ridge vent",unit:"ft",key:"ridgevent"},turtle:{label:"Turtle / slant-back vent",unit:"qty",key:"turtle"},turbine:{label:"Turbine vent",unit:"qty",key:"turbine"},power:{label:"Power vent",unit:"qty",key:"power"}};
+var ITEMS=[
+ ["dripedge","Drip edge","per 10 ft piece",4.5],
+ ["trim","Trim coil (valley metal)","per 50 ft roll",95],
+ ["starter","Starter strip (purchased)","per bundle",42],
+ ["tar15","Tar paper 15#","per roll",24],
+ ["tar30","Tar paper 30#","per roll",28],
+ ["staples","Staples","per box",14],
+ ["staplecaps","Staples and button caps","per box",34],
+ ["caps","Button caps","per box",18],
+ ["flashing","Flashing / step flashing","per piece",0.85],
+ ["tab3","3-tab shingles","per bundle",33],
+ ["arch","Architectural shingles","per bundle",42],
+ ["coil","Coiled roofing nails","per lb",1.3],
+ ["loose","Roofing nails (loose)","per lb",2.5],
+ ["tartube","Tubes of tar","per tube",9],
+ ["turtle","Turtle / slant-back vents","each",28],
+ ["turbine","Turbine vents","each",55],
+ ["power","Power vents","each",220],
+ ["ridgevent","Ridge vents","per ft",3.5],
+ ["ridgecap","Ridge cap (purchased)","per bundle",52],
+ ["boot","Pipe flashing boots","each",18,1],
+ ["ply12","Sheathing 1/2 in","per sheet",28,1],
+ ["ply58","Sheathing 5/8 in","per sheet",36,1],
+ ["ply34","Sheathing 3/4 in","per sheet",46,1],
+ ["labInstall","Labor: install","per square",120,1],
+ ["labTear","Labor: tear-off and disposal","per square, per layer",40,1],
+ ["markup","Markup","% of materials + labor",20,1],
+ ["tax","Sales tax","% of materials",7,1]
+];
+var ASSUMP=[
+ ["bundlesPerSq","Bundles per square",3,""],
+ ["perBundle3","3-tab shingles per bundle",27,"shingles"],
+ ["perBundleA","Architectural shingles per bundle",22,"shingles"],
+ ["nailsPer","Nails per shingle",6,"nails"],
+ ["nailsLb","Nails per pound",120,"nails"],
+ ["cov15","15# tar paper coverage per roll",400,"sq ft"],
+ ["cov30","30# tar paper coverage per roll",200,"sq ft"],
+ ["fastSq","Squares of underlayment per fastener box",10,"squares"],
+ ["dripLen","Drip edge piece length",10,"ft"],
+ ["startTab","Starter per 3-tab bundle (cut)",100,"ft"],
+ ["startBuy","Starter per purchased bundle",120,"ft"],
+ ["capTab","Ridge cap per 3-tab bundle (cut)",30,"ft"],
+ ["capBuy","Ridge cap per purchased bundle",33,"ft"],
+ ["trimLen","Valley metal per roll",50,"ft"],
+ ["stepPer","Step flashing pieces per ft",2.5,"pieces"],
+ ["lfWaste","Waste on linear items",10,"%"],
+ ["sheet","Sheathing sheet size",32,"sq ft"],
+ ["wasteEasy","Waste, pitch 6/12 and under",10,"%"],
+ ["wasteSteep","Waste, steeper than 6/12",15,"%"],
+ ["storySur","2-story labor surcharge",0,"%"]
+];
+var TUBES={baseLo:3,baseHi:4,featLo:1,featHi:2,runLo:75,runHi:50};
+
+/* ---------- state ---------- */
+function sampleJob(){return{cust:{name:"",address:"",phone:""},stories:"1",pitch:"6/12",material:"arch",layers:"1",
+ sections:[{l:42,w:28},{l:24,w:16}],eave:110,rake:68,ridge:52,wall:0,valleys:[{l:18}],
+ sheathing:false,sheathAll:true,sheets:"",thick:"1/2",replaceDrip:true,
+ vents:[{type:"ridge",qty:40}],hasBoots:true,boots:[{size:"2 in",qty:3}],hasSkylights:false,skylights:[],hasChimneys:true,chimneys:[{l:3,w:2.5}]};}
+function blankJob(){return{cust:{name:"",address:"",phone:""},stories:"1",pitch:"6/12",material:"arch",layers:"1",
+ sections:[{l:"",w:""}],eave:"",rake:"",ridge:"",wall:"",valleys:[],
+ sheathing:false,sheathAll:true,sheets:"",thick:"1/2",replaceDrip:true,
+ vents:[],hasBoots:false,boots:[],hasSkylights:false,skylights:[],hasChimneys:false,chimneys:[]};}
+function defaults(){
+ var p={},a={};ITEMS.forEach(function(i){p[i[0]]=i[3];});ASSUMP.forEach(function(i){a[i[0]]=i[2];});a.tubeMode="hi";
+ return{company:{name:"",owner:"",address:"",city:"",state:"",zip:"",officePhone:"",cellPhone:"",showContact:true,showOffice:true,showCell:true,logo:""},
+ prefs:{starter:"3tab",tar:"15",caps:"staples_caps",nails:"coil",ridgecap:"3tab",valleys:"cut"},
+ prices:p,assump:a,job:sampleJob(),docType:"quote"};}
+function merge(base,over){
+ if(over===null||typeof over!=="object")return base;
+ Object.keys(over).forEach(function(k){
+  if(Array.isArray(over[k]))base[k]=over[k];
+  else if(over[k]&&typeof over[k]==="object"&&base[k]&&typeof base[k]==="object")merge(base[k],over[k]);
+  else base[k]=over[k];
+ });return base;}
+var S=defaults();
+try{var raw=localStorage.getItem(KEY);if(raw)merge(S,JSON.parse(raw));}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function getp(path){return path.split(".").reduce(function(o,k){return o==null?o:o[k];},S);}
+function setp(path,v){var ks=path.split("."),o=S;for(var i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=v;}
+function n(v){return(typeof v==="number"&&isFinite(v))?v:0;}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+var USD=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
+function money(v){return USD.format(v);}
+function num(v,d){return(Math.round(v*Math.pow(10,d||0))/Math.pow(10,d||0)).toLocaleString("en-US");}
+
+/* ---------- calculation ---------- */
+function calc(){
+ var J=S.job,A=S.assump,P=S.prefs,lines=[],miss=[],warn=[];
+ var foot=0;J.sections.forEach(function(s){foot+=n(s.l)*n(s.w);});
+ var mult=1;PITCHES.forEach(function(p){if(p[0]===J.pitch)mult=p[1];});
+ var pitchNum=parseInt(J.pitch,10);
+ var wastePct=pitchNum>6?A.wasteSteep:A.wasteEasy;
+ var area=foot*mult,areaW=area*(1+wastePct/100),sq=area/100,sqW=areaW/100;
+ var eave=n(J.eave),rake=n(J.rake),runLF=eave+rake,lw=1+A.lfWaste/100;
+ var valleyLF=0;J.valleys.forEach(function(v){valleyLF+=n(v.l);});
+ var chim=J.hasChimneys?J.chimneys:[],sky=J.hasSkylights?J.skylights:[];
+ function perim(r){return 2*(n(r.l)+n(r.w));}
+ var stepLF=n(J.wall);chim.forEach(function(r){stepLF+=perim(r);});sky.forEach(function(r){stepLF+=perim(r);});
+ function add(label,qty,unit,key,note){if(qty>0)lines.push({label:label,qty:qty,unit:unit,key:key,note:note||""});}
+
+ if(foot===0)warn.push("Enter at least one roof section to calculate shingles, underlayment and nails.");
+ if(runLF===0)warn.push("Enter eave and rake lengths to calculate drip edge, starter strip and tar tubes.");
+
+ // shingles
+ var bundles=Math.ceil(sqW*A.bundlesPerSq-1e-9);
+ var perB=J.material==="arch"?A.perBundleA:A.perBundle3;
+ add(J.material==="arch"?"Architectural shingles":"3-tab shingles",bundles,"bundles",J.material==="arch"?"arch":"tab3",num(sqW,1)+" squares incl. waste");
+ // underlayment
+ var cov=P.tar==="15"?A.cov15:A.cov30;
+ add("Tar paper "+P.tar+"#",Math.ceil(areaW/cov-1e-9),"rolls","tar"+P.tar);
+ // fasteners
+ var boxes=Math.ceil(sq/A.fastSq-1e-9);
+ if(P.caps==="staples")add("Staples",boxes,"boxes","staples");
+ if(P.caps==="staples_caps")add("Staples and button caps",boxes,"boxes","staplecaps");
+ if(P.caps==="caps")add("Button caps",boxes,"boxes","caps");
+ // nails
+ var shingles=bundles*perB;
+ add(P.nails==="coil"?"Coiled roofing nails":"Roofing nails",Math.ceil(shingles*A.nailsPer/A.nailsLb-1e-9),"lb",P.nails==="coil"?"coil":"loose",num(shingles*A.nailsPer)+" nails ("+A.nailsPer+" per shingle)");
+ // drip edge + starter
+ if(J.replaceDrip)add("Drip edge",Math.ceil(runLF*lw/A.dripLen-1e-9),"pieces","dripedge",num(runLF)+" ft of eave and rake");
+ if(P.starter==="3tab")add("3-tab bundles (cut for starter)",Math.ceil(runLF*lw/A.startTab-1e-9),"bundles","tab3");
+ else add("Starter strip",Math.ceil(runLF*lw/A.startBuy-1e-9),"bundles","starter");
+ // ridge cap
+ var ridge=n(J.ridge);
+ if(P.ridgecap==="3tab")add("3-tab bundles (cut for ridge cap)",Math.ceil(ridge*lw/A.capTab-1e-9),"bundles","tab3");
+ else add("Ridge cap",Math.ceil(ridge*lw/A.capBuy-1e-9),"bundles","ridgecap");
+ // valleys
+ if(P.valleys==="cut")add("Trim coil for valleys",Math.ceil(valleyLF*lw/A.trimLen-1e-9),"rolls","trim",num(valleyLF)+" ft of valley");
+ // step flashing
+ add("Step flashing",Math.ceil(stepLF*A.stepPer*lw-1e-9),"pieces","flashing",num(stepLF)+" ft (walls, chimneys, skylights)");
+ // tar tubes
+ var hi=S.assump.tubeMode==="hi";
+ var feat=chim.length+sky.length+(n(J.wall)>0?1:0);
+ var tubes=(hi?TUBES.baseHi:TUBES.baseLo)+feat*(hi?TUBES.featHi:TUBES.featLo)+Math.floor(runLF/(hi?TUBES.runHi:TUBES.runLo));
+ if(foot>0)add("Tubes of tar",tubes,"tubes","tartube","3 to 4 base + features + 1 per "+(hi?TUBES.runHi:TUBES.runLo)+" ft of run");
+ // sheathing
+ if(J.sheathing){
+  var sheets=J.sheathAll?Math.ceil(area/A.sheet-1e-9):n(J.sheets);
+  var tk={"1/2":"ply12","5/8":"ply58","3/4":"ply34"}[J.thick];
+  add("Sheathing "+J.thick+" in",sheets,"sheets",tk);
+ }
+ // vents
+ J.vents.forEach(function(v){var d=VENTS[v.type];add(d.label,n(v.qty),d.unit==="ft"?"ft":"each",d.key);});
+ // boots
+ if(J.hasBoots){var bq=0;J.boots.forEach(function(b){bq+=n(b.qty);});add("Pipe flashing boots",bq,"each","boot");}
+
+ var mat=0;
+ lines.forEach(function(l){var p=S.prices[l.key];if(p===""||p==null||isNaN(p)){l.cost=null;miss.push(l.label);}else{l.cost=l.qty*p;mat+=l.cost;}});
+ // labor
+ var sur=1+(J.stories==="2"?A.storySur/100:0);
+ var labInstall=n(S.prices.labInstall)*sq*sur,labTear=n(S.prices.labTear)*sq*n(parseInt(J.layers,10))*sur;
+ var labor=labInstall+labTear;
+ var sub=mat+labor,markup=sub*n(S.prices.markup)/100,tax=mat*n(S.prices.tax)/100,total=sub+markup+tax;
+ return{lines:lines,miss:miss,warn:warn,foot:foot,mult:mult,area:area,areaW:areaW,sq:sq,wastePct:wastePct,runLF:runLF,valleyLF:valleyLF,
+  mat:mat,labInstall:labInstall,labTear:labTear,labor:labor,markup:markup,tax:tax,total:total,sqW:sqW,stepLF:stepLF,sky:sky.length,chim:chim.length};
+}
+
+/* ---------- static form pieces ---------- */
+function fld(label,path,type,unit){
+ var v=getp(path);
+ return '<label class="f"><span>'+label+'</span><div class="in"><input type="'+type+'" '+(type==="number"?'inputmode="decimal" step="any" ':'')+'data-bind="'+path+'" value="'+esc(v==null?"":v)+'">'+(unit?'<i>'+unit+'</i>':'')+'</div></label>';
+}
+function radios(label,path,opts){
+ return '<fieldset><legend>'+label+'</legend><div class="rad">'+opts.map(function(o){
+  return '<label><input type="radio" name="'+path+'" data-bind="'+path+'" value="'+o[0]+'"'+(getp(path)===o[0]?" checked":"")+'>'+o[1]+'</label>';}).join("")+'</div></fieldset>';
+}
+function buildStatic(){
+ var cf=[["Company name","company.name"],["Owner name","company.owner"],["Address","company.address"],["City","company.city"],["State or province","company.state"],["Zip","company.zip"],["Office phone","company.officePhone"],["Cell phone","company.cellPhone"]];
+ document.getElementById("co-fields").innerHTML=cf.map(function(c){return fld(c[0],c[1],"text");}).join("");
+ document.getElementById("prefs").innerHTML=
+  radios("Starter strip","prefs.starter",[["3tab","3-tab"],["bought","Purchased starter strip"]])+
+  radios("Tar paper","prefs.tar",[["15","15#"],["30","30#"]])+
+  radios("Button caps","prefs.caps",[["staples","Staples"],["staples_caps","Staples and caps"],["caps","Loose button caps"]])+
+  radios("Roofing nails","prefs.nails",[["coil","Coil"],["loose","Loose nails"]])+
+  radios("Ridge cap","prefs.ridgecap",[["3tab","3-tab"],["bought","Purchased ridge cap"]])+
+  radios("Valleys","prefs.valleys",[["cut","Cut"],["laced","Laced"]]);
+ // pricing table
+ var h='<tr><th>Item</th><th>Unit</th><th class="r">Price</th></tr>';
+ ITEMS.forEach(function(i){
+  var pct=i[0]==="markup"||i[0]==="tax";
+  h+='<tr><td>'+i[1]+(i[4]?'<span class="tag">added, not in notes</span>':'')+'</td><td>'+i[2]+'</td><td class="r"><div class="in price-in" style="margin-left:auto">'+(pct?'':'<b>$</b>')+'<input type="number" inputmode="decimal" step="any" data-bind="prices.'+i[0]+'" value="'+esc(S.prices[i[0]])+'" aria-label="'+i[1]+' price">'+(pct?'<i>%</i>':'')+'</div></td></tr>';
+ });
+ document.getElementById("price-table").innerHTML=h;
+ var ah=ASSUMP.map(function(a){return fld(a[1],"assump."+a[0],"number",a[3]);}).join("");
+ ah+='<label class="f"><span>Tar tube estimate (notes give a range)</span><div class="in"><select data-bind="assump.tubeMode"><option value="lo">Low end (3 base, 1 per feature, 1 per 75 ft)</option><option value="hi">High end (4 base, 2 per feature, 1 per 50 ft)</option></select></div></label>';
+ document.getElementById("assump").innerHTML=ah;
+ var ps=document.getElementById("pitch");
+ ps.innerHTML=PITCHES.map(function(p){return '<option value="'+p[0]+'">'+p[0]+'</option>';}).join("");
+ // set selects from state
+ document.querySelectorAll("select[data-bind]").forEach(function(s){var v=getp(s.dataset.bind);if(v!=null)s.value=String(v);});
+ document.querySelectorAll("input[type=checkbox][data-bind]").forEach(function(c){c.checked=!!getp(c.dataset.bind);});
+ document.querySelectorAll("input[data-bind]:not([type=checkbox]):not([type=radio])").forEach(function(c){var v=getp(c.dataset.bind);if(v!=null)c.value=v;});
+ renderLogo();
+}
+
+/* ---------- repeaters ---------- */
+var REP={
+ "job.sections":{el:"rp-sections",blank:{l:"",w:""},min:1,add:"Add section",row:function(r,p){return '<div class="f"><span>Length</span><div class="in"><input type="number" inputmode="decimal" step="any" data-bind="'+p+'.l" value="'+esc(r.l)+'"><i>ft</i></div></div><span class="x">&times;</span><div class="f"><span>Width</span><div class="in"><input type="number" inputmode="decimal" step="any" data-bind="'+p+'.w" value="'+esc(r.w)+'"><i>ft</i></div></div>';}},
+ "job.valleys":{el:"rp-valleys",blank:{l:""},add:"Add valley",row:function(r,p){return '<div class="f"><span>Valley length</span><div class="in"><input type="number" inputmode="decimal" step="any" data-bind="'+p+'.l" value="'+esc(r.l)+'"><i>ft</i></div></div>';}},
+ "job.vents":{el:"rp-vents",blank:{type:"turtle",qty:""},add:"Add vent",row:function(r,p){var d=VENTS[r.type];return '<div class="f"><span>Vent type</span><div class="in"><select data-bind="'+p+'.type" data-rerender="job.vents">'+Object.keys(VENTS).map(function(k){return '<option value="'+k+'"'+(k===r.type?" selected":"")+'>'+VENTS[k].label+'</option>';}).join("")+'</select></div></div><div class="f"><span>'+(d.unit==="ft"?"Linear feet":"Quantity")+'</span><div class="in"><input type="number" inputmode="decimal" step="any" data-bind="'+p+'.qty" value="'+esc(r.qty)+'"><i>'+(d.unit==="ft"?"ft":"qty")+'</i></div></div>';}},
+ "job.boots":{el:"rp-boots",blank:{size:"",qty:""},add:"Add boot size",row:function(r,p){return '<div class="f"><span>Size</span><div class="in"><input type="text" data-bind="'+p+'.size" value="'+esc(r.size)+'"></div></div><div class="f"><span>Quantity</span><div class="in"><input type="number" inputmode="numeric" step="1" data-bind="'+p+'.qty" value="'+esc(r.qty)+'"></div></div>';}},
+ "job.skylights":{el:"rp-skylights",blank:{l:"",w:""},max:6,add:"Add skylight",row:function(r,p){return LW(r,p);}},
+ "job.chimneys":{el:"rp-chimneys",blank:{l:"",w:""},max:6,add:"Add chimney",row:function(r,p){return LW(r,p);}}
+};
+function LW(r,p){return '<div class="f"><span>Length</span><div class="in"><input type="number" inputmode="decimal" step="any" data-bind="'+p+'.l" value="'+esc(r.l)+'"><i>ft</i></div></div><span class="x">&times;</span><div class="f"><span>Width</span><div class="in"><input type="number" inputmode="decimal" step="any" data-bind="'+p+'.w" value="'+esc(r.w)+'"><i>ft</i></div></div>';}
+function renderRep(path){
+ var cfg=REP[path],arr=getp(path),h="";
+ arr.forEach(function(r,i){
+  var canRm=!(cfg.min&&arr.length<=cfg.min);
+  h+='<div class="row">'+cfg.row(r,path+"."+i)+(canRm?'<button type="button" class="rm" data-act="rm" data-path="'+path+'" data-i="'+i+'" aria-label="Remove row">Remove</button>':'')+'</div>';
+ });
+ if(!cfg.max||arr.length<cfg.max)h+='<button type="button" class="ghost" data-act="add" data-path="'+path+'">'+cfg.add+'</button>';
+ else h+='<p class="hint">Up to '+cfg.max+' allowed.</p>';
+ document.getElementById(cfg.el).innerHTML=h;
+}
+function renderAllRep(){Object.keys(REP).forEach(renderRep);}
+
+/* ---------- visibility ---------- */
+function applyVis(){document.querySelectorAll("[data-showif]").forEach(function(el){
+ var c=el.dataset.showif,neg=c.charAt(0)==="!",p=neg?c.slice(1):c,v=!!getp(p);el.hidden=neg?v:!v;});}
+
+/* ---------- summary ---------- */
+function renderSummary(){
+ var R=calc(),h="";
+ h+='<div class="facts"><div><strong>'+num(R.foot)+'</strong>sq ft footprint</div><div><strong>&times; '+R.mult.toFixed(3)+'</strong>pitch factor</div><div><strong>'+num(R.area)+'</strong>sq ft sloped</div><div><strong>+'+R.wastePct+'%</strong>waste ('+(R.wastePct===S.assump.wasteEasy?"walkable":"roof jacks and PPE")+')</div></div>';
+ if(R.warn.length)h+='<p class="note">'+R.warn.join("<br>")+'</p>';
+ h+='<div class="scroll"><table><tr><th>Material</th><th class="r">Qty</th><th class="r">Cost</th></tr>';
+ R.lines.forEach(function(l){
+  h+='<tr'+(l.cost===null?' class="miss"':'')+'><td>'+esc(l.label)+(l.note?'<div class="hint" style="margin:0">'+esc(l.note)+'</div>':'')+'</td><td class="r">'+num(l.qty)+' '+l.unit+'</td><td class="r">'+(l.cost===null?"needs price":money(l.cost))+'</td></tr>';
+ });
+ h+='</table></div>';
+ if(R.miss.length)h+='<p class="note" style="margin-top:10px">'+R.miss.length+' item'+(R.miss.length>1?"s need":" needs")+' a price on the Pricing tab and '+(R.miss.length>1?"are":"is")+' left out of the total.</p>';
+ h+='<table class="tot" style="margin-top:10px"><tr><td>Materials</td><td>'+money(R.mat)+'</td></tr>'+
+  '<tr><td>Labor: install ('+num(R.sq,1)+' sq)</td><td>'+money(R.labInstall)+'</td></tr>'+
+  '<tr><td>Labor: tear-off ('+S.job.layers+' layer'+(S.job.layers==="1"?"":"s")+')</td><td>'+money(R.labTear)+'</td></tr>'+
+  '<tr><td>Markup ('+n(S.prices.markup)+'%)</td><td>'+money(R.markup)+'</td></tr>'+
+  '<tr><td>Sales tax on materials ('+n(S.prices.tax)+'%)</td><td>'+money(R.tax)+'</td></tr></table>';
+ h+='<div class="total"><span>Bid total</span><b>'+money(R.total)+'</b></div>';
+ document.getElementById("summary").innerHTML=h;
+ return R;
+}
+
+/* ---------- documents ---------- */
+function scopeList(R){
+ var J=S.job,P=S.prefs,s=[];
+ s.push("Remove and dispose of "+J.layers+" layer"+(J.layers==="1"?"":"s")+" of existing roofing.");
+ if(J.sheathing)s.push(J.sheathAll?"Replace all roof sheathing ("+J.thick+" in).":"Replace "+n(J.sheets)+" sheet"+(n(J.sheets)===1?"":"s")+" of "+J.thick+" in sheathing.");
+ if(J.replaceDrip)s.push("Install new drip edge at eaves and rakes.");
+ s.push("Install "+P.tar+"# tar paper underlayment.");
+ s.push("Install "+(J.material==="arch"?"architectural":"3-tab")+" shingles over about "+num(R.sq,1)+" squares.");
+ s.push("Install starter strip and ridge cap.");
+ s.push(P.valleys==="cut"?"Cut valleys with metal valley flashing.":"Laced valleys.");
+ if(R.stepLF>0)s.push("Install step flashing at walls, chimneys and skylights.");
+ if(J.hasBoots){var q=0;J.boots.forEach(function(b){q+=n(b.qty);});if(q)s.push("Replace "+q+" pipe flashing boot"+(q===1?"":"s")+".");}
+ J.vents.forEach(function(v){var d=VENTS[v.type];if(n(v.qty))s.push("Install "+d.label.toLowerCase()+" ("+n(v.qty)+(d.unit==="ft"?" ft":"")+").");});
+ s.push("Clean up the job site and haul away debris.");
+ return s;
+}
+function renderDoc(R){
+ var C=S.company,J=S.job,t=S.docType,h="";
+ var logo=C.logo?'<img src="'+C.logo+'" alt="Company logo">':'<div></div>';
+ var co="";
+ if(C.showContact){
+  co='<strong>'+esc(C.name||"Your company name")+'</strong>'+(C.owner?esc(C.owner)+'<br>':'')+(C.address?esc(C.address)+'<br>':'')+
+   esc([C.city,C.state,C.zip].filter(Boolean).join(", "))+(C.showOffice&&C.officePhone?'<br>Office '+esc(C.officePhone):'')+(C.showCell&&C.cellPhone?'<br>Cell '+esc(C.cellPhone):'');
+ }else co='<strong>'+esc(C.name||"")+'</strong>';
+ h+='<div class="hd">'+logo+'<div class="co">'+co+'</div></div>';
+ var title=t==="quote"?"Roofing quote":t==="contract"?"Roofing contract":"Material list";
+ h+='<h3>'+title+'</h3><div>'+new Date().toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"})+'</div>';
+ h+='<h4>Customer</h4><div>'+esc(J.cust.name||"Customer name")+'<br>'+esc(J.cust.address||"Job address")+(J.cust.phone?'<br>'+esc(J.cust.phone):'')+'</div>';
+ if(t==="materials"){
+  h+='<h4>Items</h4><table><tr><th style="width:36px"></th><th>Item</th><th class="r">Qty</th><th>Unit</th></tr>';
+  R.lines.forEach(function(l){h+='<tr><td><span class="cb"></span></td><td>'+esc(l.label)+'</td><td class="r">'+num(l.qty)+'</td><td>'+l.unit+'</td></tr>';});
+  h+='</table>';
+ }else{
+  h+='<h4>Scope of work</h4><ul>'+scopeList(R).map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>';
+  h+='<h4>Price</h4><div class="price">'+money(R.total)+'</div>';
+  h+='<h4>Terms</h4><p class="terms">Sample terms only. The roofer must replace this with their own language, reviewed by an attorney. Price valid for 30 days. A deposit is due at signing and the balance is due on completion. Hidden damage found during tear-off, such as rotted decking, may change the price. Customer is responsible for clearing the work area.</p>';
+  if(t==="quote")h+='<p class="terms">This quote becomes a contract only when signed by both parties.</p>';
+  if(t==="contract")h+='<p class="terms">By signing below, the customer accepts this contract and its terms.</p><div class="sig"><div>Customer signature and date</div><div>Contractor signature and date</div></div>';
+ }
+ document.getElementById("doc").innerHTML=h;
+}
+function renderLogo(){
+ var el=document.getElementById("logo-prev");
+ el.innerHTML=S.company.logo?'<img class="logo-prev" alt="Uploaded logo" src="'+S.company.logo+'"><button type="button" class="rm" id="logo-rm" style="margin-top:6px">Remove logo</button>':"";
+}
+
+/* ---------- update + events ---------- */
+function update(){applyVis();var R=renderSummary();renderDoc(R);}
+function onBind(e){
+ var el=e.target,p=el.dataset&&el.dataset.bind;if(!p)return;
+ if(e.type==="input"&&(el.tagName==="SELECT"||el.type==="checkbox"||el.type==="radio"))return;
+ var v;
+ if(el.type==="checkbox")v=el.checked;
+ else if(el.type==="number")v=el.value===""?"":parseFloat(el.value);
+ else v=el.value;
+ setp(p,v);
+ if(el.dataset.ensure&&v){var arr=getp(el.dataset.ensure);if(!arr.length){arr.push(JSON.parse(JSON.stringify(REP[el.dataset.ensure].blank)));renderRep(el.dataset.ensure);}}
+ if(el.dataset.rerender)renderRep(el.dataset.rerender);
+ save();update();
+}
+document.addEventListener("input",onBind);
+document.addEventListener("change",onBind);
+document.addEventListener("click",function(e){
+ var b=e.target.closest("button");if(!b)return;
+ if(b.dataset.act==="add"){getp(b.dataset.path).push(JSON.parse(JSON.stringify(REP[b.dataset.path].blank)));renderRep(b.dataset.path);save();update();}
+ else if(b.dataset.act==="rm"){getp(b.dataset.path).splice(parseInt(b.dataset.i,10),1);renderRep(b.dataset.path);save();update();}
+ else if(b.id==="print-btn"){window.print();}
+ else if(b.id==="logo-rm"){S.company.logo="";renderLogo();save();update();}
+ else if(b.id==="clear-job"){S.job=blankJob();rebuild();}
+ else if(b.id==="reset-all"){S=defaults();rebuild();}
+});
+document.getElementById("logo-file").addEventListener("change",function(e){
+ var f=e.target.files&&e.target.files[0];if(!f)return;
+ var r=new FileReader();r.onload=function(){S.company.logo=r.result;renderLogo();save();update();};r.readAsDataURL(f);
+});
+function rebuild(){buildStatic();renderAllRep();save();update();}
+
+/* ---------- tabs ---------- */
+function showTab(){
+ var t=(location.hash||"#bids").slice(1);
+ if(["company","pricing","bids","documents"].indexOf(t)<0)t="bids";
+ document.querySelectorAll("section.tab").forEach(function(s){s.hidden=s.id!=="tab-"+t;});
+ document.querySelectorAll("nav a").forEach(function(a){if(a.dataset.tab===t)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
+ window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",showTab);
+buildStatic();renderAllRep();update();showTab();
+</script>
+</body>
+</html>
